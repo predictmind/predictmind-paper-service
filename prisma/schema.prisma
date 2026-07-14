@@ -1,0 +1,112 @@
+// PredictMind paper trading service schema.
+// PostgreSQL via the portable DATABASE_URL contract, in this service's own
+// "paper" schema. Models the virtual exchange: accounts (wallets), open orders,
+// executed trades, and the current holdings (positions).
+//
+// Money and quantities are stored as Decimal (exact) — never Float — because we
+// add, subtract and compare them constantly and floating-point rounding errors
+// would slowly corrupt balances.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrderSide {
+  BUY
+  SELL
+}
+
+enum OrderType {
+  MARKET // fill immediately at the current price
+  LIMIT  // fill only when price is at least as good as limitPrice
+  STOP   // fill once price crosses stopPrice
+}
+
+enum OrderStatus {
+  OPEN     // accepted, waiting to be filled (limit/stop)
+  FILLED   // executed
+  CANCELLED
+  REJECTED // failed validation (e.g. not enough cash)
+}
+
+model PaperAccount {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String?  @db.Uuid
+  currency       String   @default("USD")
+  initialBalance Decimal  @default(10000) @db.Decimal(18, 8)
+  cashBalance    Decimal  @default(10000) @db.Decimal(18, 8) // spendable now
+  reservedBalance Decimal @default(0) @db.Decimal(18, 8)     // locked by open BUY orders
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  positions PaperPosition[]
+  orders    PaperOrder[]
+  trades    PaperTrade[]
+
+  @@index([userId])
+  @@map("paper_accounts")
+}
+
+model PaperPosition {
+  id                String       @id @default(uuid()) @db.Uuid
+  accountId         String       @db.Uuid
+  account           PaperAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  symbol            String
+  quantity          Decimal      @default(0) @db.Decimal(28, 12) // total held (incl. reserved)
+  reservedQuantity  Decimal      @default(0) @db.Decimal(28, 12) // locked by open SELL orders
+  avgEntryPrice     Decimal      @default(0) @db.Decimal(18, 8)
+  realizedPnl       Decimal      @default(0) @db.Decimal(18, 8)
+  updatedAt         DateTime     @updatedAt
+
+  @@unique([accountId, symbol])
+  @@map("paper_positions")
+}
+
+model PaperOrder {
+  id             String       @id @default(uuid()) @db.Uuid
+  accountId      String       @db.Uuid
+  account        PaperAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  symbol         String
+  side           OrderSide
+  type           OrderType
+  quantity       Decimal      @db.Decimal(28, 12)
+  limitPrice     Decimal?     @db.Decimal(18, 8)
+  stopPrice      Decimal?     @db.Decimal(18, 8)
+  status         OrderStatus  @default(OPEN)
+  reservedAmount Decimal      @default(0) @db.Decimal(18, 8) // cash locked for an open BUY
+  filledPrice    Decimal?     @db.Decimal(18, 8)
+  filledQuantity Decimal?     @db.Decimal(28, 12)
+  fee            Decimal      @default(0) @db.Decimal(18, 8)
+  rejectReason   String?
+  strategyId     String?      @db.Uuid // optional link to the strategy that placed it
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  trades PaperTrade[]
+
+  @@index([accountId, status])
+  @@map("paper_orders")
+}
+
+model PaperTrade {
+  id          String       @id @default(uuid()) @db.Uuid
+  accountId   String       @db.Uuid
+  account     PaperAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  orderId     String       @db.Uuid
+  order       PaperOrder   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  symbol      String
+  side        OrderSide
+  quantity    Decimal      @db.Decimal(28, 12)
+  price       Decimal      @db.Decimal(18, 8) // execution price (after slippage)
+  fee         Decimal      @db.Decimal(18, 8)
+  realizedPnl Decimal      @default(0) @db.Decimal(18, 8) // for SELLs
+  createdAt   DateTime     @default(now())
+
+  @@index([accountId, createdAt])
+  @@map("paper_trades")
+}
