@@ -1,4 +1,4 @@
-# 9. Glossary — Every Tricky Word
+# 10. Glossary — Every Tricky Word
 
 A dictionary for this service. Trading words first, then the coding words.
 
@@ -61,6 +61,20 @@ A dictionary for this service. Trading words first, then the coding words.
 
 - **Virtual exchange** — our own tiny, pretend stock exchange that matches orders
   and keeps balances, using live prices but fake money.
+
+- **Strategy bot** — an automated trader tied to one account: on a timer it checks a
+  strategy's current signal and buys/sells for you (hands-free forward-testing).
+
+- **Signal** — a strategy's current instruction for the latest candle: **BUY**,
+  **SELL**, or **HOLD**. The bot fetches it from the backtest service.
+
+- **Tick** — one run of a bot: fetch the signal, then maybe place an order.
+
+- **Allocation % (bot)** — the fraction of the account's equity a bot deploys on each
+  BUY (e.g. 0.2 = 20%).
+
+- **Forward-test** — testing a strategy on *new, live* prices going forward (paper
+  trading), as opposed to a backtest on past prices.
 
 ## Coding words
 

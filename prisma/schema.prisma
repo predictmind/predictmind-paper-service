@@ -44,12 +44,39 @@ model PaperAccount {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  positions PaperPosition[]
-  orders    PaperOrder[]
-  trades    PaperTrade[]
+  positions    PaperPosition[]
+  orders       PaperOrder[]
+  trades       PaperTrade[]
+  strategyBots StrategyBot[]
 
   @@index([userId])
   @@map("paper_accounts")
+}
+
+// An automated "strategy bot": on a schedule it asks the backtest service for the
+// current signal of a strategy on live candles, then buys (when flat) or sells
+// (when holding) on its account — a hands-free live/paper forward-test.
+model StrategyBot {
+  id            String       @id @default(uuid()) @db.Uuid
+  accountId     String       @db.Uuid
+  account       PaperAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  name          String
+  symbol        String
+  timeframe     String
+  strategyName  String // engine strategy name ("rule", "sma_crossover", ...)
+  params        Json? // numeric params for prebuilt strategies
+  rules         Json? // rule spec for custom / preset strategies
+  allocationPct Decimal      @default(0.2) @db.Decimal(6, 4) // fraction of equity to deploy per BUY
+  enabled       Boolean      @default(true)
+  lastSignal    String? // last signal seen (BUY/SELL/HOLD)
+  lastAction    String? // what the bot did last (e.g. "BOUGHT 0.1 @ 123")
+  lastError     String? // last error, if a tick failed
+  lastRunAt     DateTime?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([accountId])
+  @@map("paper_strategy_bots")
 }
 
 model PaperPosition {

@@ -57,6 +57,7 @@ every choice, not just copy it.
 | 6 | [06-orders-and-execution.md](06-orders-and-execution.md) | The heart: market/limit/stop, reservations, the matching engine, PnL, transactions |
 | 7 | [07-controller-and-startup.md](07-controller-and-startup.md) | The routes, DTO validation, and turning the service on |
 | 8 | [08-running-and-testing.md](08-running-and-testing.md) | Docker, applying the schema, a real end-to-end test, and a compose bug we fixed |
-| 9 | [09-glossary.md](09-glossary.md) | A dictionary of every tricky word |
+| 9 | [09-strategy-bots.md](09-strategy-bots.md) | Hands-free live testing: a bot polls the strategy signal and auto-trades your virtual account |
+| 10 | [10-glossary.md](10-glossary.md) | A dictionary of every tricky word |
 
 Start with [01-what-is-paper-trading.md](01-what-is-paper-trading.md). 🚀

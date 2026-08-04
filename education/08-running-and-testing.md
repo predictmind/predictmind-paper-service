@@ -131,4 +131,4 @@ Run them with `npm test`. All **8 tests pass**. In our workflow the Docker image
 build compiles the TypeScript, and CI runs lint + tests in a clean runner — so we
 never depend on a hand-made local setup to prove it works.
 
-Next: the [glossary](09-glossary.md) for any word that tripped you up.
+Next: [strategy bots](09-strategy-bots.md) — hands-free live testing.
